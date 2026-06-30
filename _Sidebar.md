@@ -1,6 +1,7 @@
 - [Home](Home)
 - [Architecture](Architecture)
 - [Features](Features)
+- [Roadmap](Roadmap)
 - [Smart Import](Smart-Import)
 - [Telegram Bot](Telegram-Bot)
 - [Data Model](Data-Model)
