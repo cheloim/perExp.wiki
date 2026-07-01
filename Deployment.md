@@ -179,6 +179,7 @@ GitHub Actions workflow (`.github/workflows/deploy.yml`):
 | `LINODE_SSH_USER` | SSH username |
 | `LINODE_SSH_KEY` | SSH private key |
 | `GHCR_PAT` | GitHub PAT for GHCR login |
+| `DOMAIN_NAME` | Production domain (e.g., `yourdomain.com`) |
 | `APP_SECRETS_B64` | Base64-encoded JSON with app secrets |
 
 ### Health Checks
