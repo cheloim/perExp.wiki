@@ -75,71 +75,123 @@ podman-compose exec db psql -U postgres -d creditcard
 
 - Linux server (tested on Linode)
 - Podman + podman-compose
-- Domain with SSL (nginx)
+- Domain with DNS configured
 - GitHub account (for CI/CD)
 
 ### Architecture
 
 ```
+Internet
+    │
+    ▼
 ┌─────────────────────────────────────┐
-│           nginx (port 80/443)       │
-│  └─ / → frontend (static files)     │
-│  └─ /api → backend (port 8001)      │
+│  nginx reverse proxy (port 80/443)  │
+│  ├─ :80 → 301 redirect to :443      │
+│  └─ :443 SSL termination            │
 └─────────────────────────────────────┘
-                    │
-┌───────────────────┴─────────────────┐
-│         Podman Containers           │
-│  └─ backend (uvicorn, no --reload)  │
-│  └─ frontend (nginx static)         │
-│  └─ celery_worker                   │
-│  └─ db (PostgreSQL)                 │
-│  └─ redis                           │
+    │
+    ▼
+┌─────────────────────────────────────┐
+│  frontend nginx (port 80, internal) │
+│  ├─ / → static React SPA            │
+│  └─ /api → proxy to backend:8000    │
+└─────────────────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────┐
+│  backend (uvicorn, port 8000)       │
+│  (internal only, no port mapping)   │
 └─────────────────────────────────────┘
 ```
+
+### Container Stack
+
+| Service         | Image              | Ports       | Purpose                      |
+| --------------- | ------------------ | ----------- | ---------------------------- |
+| `nginx`         | nginx:alpine       | 80, 443     | SSL termination + reverse proxy |
+| `frontend`      | custom (nginx)     | (internal)  | React SPA + API proxy        |
+| `backend`       | custom (python)    | (internal)  | FastAPI + Telegram bot       |
+| `celery_worker` | custom (python)    | -           | Background tasks             |
+| `db`            | postgres:16-alpine | 5432        | Database                     |
+| `redis`         | redis:7-alpine     | 6379        | Cache + broker               |
+
+### SSL Certificates
+
+SSL is handled by Let's Encrypt via certbot:
+
+```bash
+# Initial cert (run on server)
+podman run --rm \
+  -v /opt/creditcardanalyzer/certbot/conf:/etc/letsencrypt:Z \
+  -v /opt/creditcardanalyzer/certbot/work:/var/lib/letsencrypt:Z \
+  -v /opt/creditcardanalyzer/certbot/logs:/var/log/letsencrypt:Z \
+  -p 80:80 \
+  docker.io/certbot/certbot certonly --standalone \
+  -d yourdomain.com \
+  --email your@email.com \
+  --agree-tos --non-interactive
+```
+
+- Certs stored at `/opt/creditcardanalyzer/certbot/conf/`
+- Auto-renewal via systemd timer (`certbot-renew.timer`)
+- Nginx mounts certs as `:ro,Z` (read-only + SELinux relabel)
+
+### Idempotent Setup Steps
+
+Each setup step in `deploy.yml` validates before acting:
+
+| Step | Validation | Action |
+|------|------------|--------|
+| Podman | `command -v podman` | Install via dnf |
+| podman-compose | `command -v podman-compose` | Install via pip |
+| SSL cert | `ls certbot/conf/live/.../fullchain.pem` | Run certbot container |
+| Certbot timer | `ls /etc/systemd/system/certbot-renew.timer` | Create systemd timer |
+| Firewall | `firewall-cmd --list-ports` | Open 80/443 |
 
 ### Secrets Management
 
-Production uses Docker secrets (not env vars for sensitive data):
+Production uses environment variables (decoded from base64):
 
 ```bash
-# Create secrets directory
-mkdir -p /opt/creditcardanalyzer/secrets
-
-# Base64-encoded JSON with all secrets
-echo $APP_SECRETS_B64 | base64 -d > /opt/creditcardanalyzer/secrets/app-secrets.json
-```
-
-The `app-secrets.json` contains:
-
-```json
-{
-  "SECRET_KEY": "...",
-  "LLM_API_KEY": "...",
-  "INVESTMENTS_LLM_API_KEY": "...",
-  "MESSAGES_BOT_LLM_API_KEY": "...",
-  "RESEND_API_KEY": "...",
-  "POSTGRES_PASSWORD_PROD": "...",
-  "TELEGRAM_BOT_TOKEN_PROD": "...",
-  "TELEGRAM_BOT_TOKEN_DEV": "..."
-}
+# Decode secrets
+echo $APP_SECRETS_B64 | base64 -d | python3 -c "
+import json, sys
+data = json.load(sys.stdin)
+for k, v in data.items():
+    print(f'{k}={v}')
+" >> /opt/creditcardanalyzer/.env
 ```
 
 ### CI/CD Pipeline
 
-GitHub Actions workflow (`.github/workflows/ci.yml`):
+GitHub Actions workflow (`.github/workflows/deploy.yml`):
 
 1. **Build**: Docker images built and pushed to GHCR
-2. **Deploy**: SSH into Linode server
-3. **Pull**: Latest images pulled
-4. **Migrate**: Alembic migrations run
-5. **Restart**: Services restarted
+2. **Setup Server**: Install dependencies, SSL certs, firewall
+3. **Deploy**: Pull images, run migrations, restart services
+4. **Verify**: Health check via domain with localhost fallback
 
 **Required GitHub secrets**:
 
-- `LINODE_SERVER_IP`
-- `LINODE_SSH_USER`
-- `LINODE_SSH_KEY`
-- `APP_SECRETS_B64`
+| Secret | Description |
+|--------|-------------|
+| `LINODE_SERVER_IP` | Server IP address |
+| `LINODE_SSH_USER` | SSH username |
+| `LINODE_SSH_KEY` | SSH private key |
+| `GHCR_PAT` | GitHub PAT for GHCR login |
+| `APP_SECRETS_B64` | Base64-encoded JSON with app secrets |
+
+### Health Checks
+
+Deployment verifies the full stack:
+
+```bash
+# Primary: domain-based (validates DNS + SSL + nginx + backend)
+curl -sk https://yourdomain.com/api/docs
+
+# Fallback: localhost (validates nginx container only)
+curl -sf http://localhost/api/docs
+```
 
 ### Celery Beat Schedule
 
@@ -204,10 +256,12 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 | `LLM_API_KEY`              | Gemini API key               | -                           |
 | `INVESTMENTS_LLM_API_KEY`  | Investment LLM key           | (falls back to LLM_API_KEY) |
 | `MESSAGES_BOT_LLM_API_KEY` | Telegram bot LLM key         | -                           |
-| `TELEGRAM_BOT_TOKEN_PROD`  | Production bot token         | -                           |
-| `TELEGRAM_BOT_TOKEN_DEV`   | Development bot token        | -                           |
+| `TELEGRAM_BOT_TOKEN`       | Telegram bot token           | -                           |
 | `RESEND_API_KEY`           | Email service key            | -                           |
-| `JWT_EXPIRE_DAYS`          | Token expiry                 | 7                           |
+| `GOOGLE_CLIENT_ID`         | Google OAuth client ID       | -                           |
+| `GOOGLE_CLIENT_SECRET`     | Google OAuth client secret   | -                           |
+| `FRONTEND_URL`             | Frontend base URL            | http://localhost:5173       |
+| `CORS_ORIGINS`             | Allowed CORS origins         | http://localhost:5173,http://localhost:8082 |
 
 ### Frontend
 
