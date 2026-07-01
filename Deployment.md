@@ -144,9 +144,18 @@ Each setup step in `deploy.yml` validates before acting:
 |------|------------|--------|
 | Podman | `command -v podman` | Install via dnf |
 | podman-compose | `command -v podman-compose` | Install via pip |
+| DNS | `dig +short $DOMAIN` matches server IP | Fail if not pointing here |
 | SSL cert | `ls certbot/conf/live/.../fullchain.pem` | Run certbot container |
+| Cert expiry | `openssl x509 -enddate` | Force renew if <14 days |
 | Certbot timer | `ls /etc/systemd/system/certbot-renew.timer` | Create systemd timer |
 | Firewall | `firewall-cmd --list-ports` | Open 80/443 |
+| Env vars | `grep "^VAR=" .env` | Fail if required var missing |
+| Config syntax | `podman-compose config --quiet` | Fail on YAML error |
+| Nginx config | `nginx -t` inside container | Fail on config error |
+| Image pull | `podman image inspect` | Fail if image not found |
+| DB backup | Check file is non-empty | Fail if backup empty |
+| Migrations | No `\|\| echo skipped` | Abort deploy on failure |
+| Health check | 15 retries × 5s | Rollback on failure |
 
 ### Secrets Management
 
@@ -164,35 +173,67 @@ for k, v in data.items():
 
 ### CI/CD Pipeline
 
-GitHub Actions workflow (`.github/workflows/deploy.yml`):
+GitHub Actions workflow (`.github/workflows/deploy.yml`) with 9 segmented jobs:
 
-1. **Build**: Docker images built and pushed to GHCR
-2. **Setup Server**: Install dependencies, SSL certs, firewall
-3. **Deploy**: Pull images, run migrations, restart services
-4. **Verify**: Health check via domain with localhost fallback
+```
+build-and-push
+    │
+    ▼
+setup-server (install, DNS check, SSL, cert expiry, firewall)
+    │
+    ▼
+write-config (nginx.conf, docker-compose.yml, .env, validate vars)
+    │
+    ▼
+validate-config (podman-compose config, nginx -t)
+    │
+    ▼
+pull-images (pull + verify images exist)
+    │
+    ▼
+backup-db (pg_dump, compress, retain 12 days)
+    │
+    ▼
+migrate (abort on failure)
+    │
+    ▼
+restart-and-verify (down → up → health retry loop → rollback on fail)
+    │
+    ▼
+cleanup-old-images (prune unused images)
+```
 
-**Required GitHub secrets**:
+| Job | Purpose | Key Validation |
+|-----|---------|----------------|
+| `build-and-push` | Build images | GHCR push success |
+| `setup-server` | Infrastructure | DNS check, cert expiry |
+| `write-config` | Config files | Required env vars |
+| `validate-config` | Syntax check | compose config, nginx -t |
+| `pull-images` | Get images | Image inspect |
+| `backup-db` | Safety net | Non-empty backup file |
+| `migrate` | Schema changes | Abort on failure |
+| `restart-and-verify` | Go live | Retry loop + rollback |
+| `cleanup-old-images` | Housekeeping | Prune old images |
 
-| Secret | Description |
-|--------|-------------|
-| `LINODE_SERVER_IP` | Server IP address |
-| `LINODE_SSH_USER` | SSH username |
-| `LINODE_SSH_KEY` | SSH private key |
-| `GHCR_PAT` | GitHub PAT for GHCR login |
-| `DOMAIN_NAME` | Production domain (e.g., `yourdomain.com`) |
-| `APP_SECRETS_B64` | Base64-encoded JSON with app secrets |
+**Required GitHub secrets/variables**:
+
+| Type | Name | Description |
+|------|------|-------------|
+| Secret | `LINODE_SERVER_IP` | Server IP address |
+| Secret | `LINODE_SSH_USER` | SSH username |
+| Secret | `LINODE_SSH_KEY` | SSH private key |
+| Secret | `GHCR_PAT` | GitHub PAT for GHCR login |
+| Secret | `APP_SECRETS_B64` | Base64-encoded JSON with app secrets |
+| Variable | `DOMAIN_NAME` | Production domain (e.g., `yourdomain.com`) |
 
 ### Health Checks
 
-Deployment verifies the full stack:
+Deployment verifies the full stack with a retry loop:
 
-```bash
-# Primary: domain-based (validates DNS + SSL + nginx + backend)
-curl -sk https://yourdomain.com/api/docs
-
-# Fallback: localhost (validates nginx container only)
-curl -sf http://localhost/api/docs
-```
+- **15 attempts** × **5 seconds** sleep between retries
+- Checks `https://yourdomain.com/api/docs` for HTTP 200
+- On failure: **auto-rollback** to previous image tag
+- Backup saved before migrations: `/opt/creditcardanalyzer/backups/db_YYYYMMDD_HHMMSS.sql.gz` (12 day retention)
 
 ### Celery Beat Schedule
 
