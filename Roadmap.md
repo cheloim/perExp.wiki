@@ -18,7 +18,7 @@
 | 12 | Billing period tracking | ❌ Not Done | Medium | #63 | Cancelled: Monthly filtering is sufficient. Billing view adds complexity without enough value for expense analysis and saving plans |
 | 13 | Missing categories notification | ✅ Done | Medium | #73 | Real-time notifications for uncategorized expenses on save + login |
 | 14 | FCI, Plazos Fijos y Cauciones | ⏳ Backlog | Medium | - | Support for Fondos Comunes de Inversión, Plazos Fijos, and Cauciones in investments module |
-| 15 | Enable MFA for user accounts | ⏳ Backlog | Medium | - | Multi-factor authentication (TOTP) for enhanced account security |
+| 15 | Enable MFA for user accounts | 🔄 On-going | Medium | - | Multi-factor authentication (TOTP) for enhanced account security |
 
 ## Backlog Details
 
