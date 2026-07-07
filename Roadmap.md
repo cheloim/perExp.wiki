@@ -19,6 +19,7 @@
 | 13 | Missing categories notification | ✅ Done | Medium | #73 | Real-time notifications for uncategorized expenses on save + login |
 | 14 | FCI, Plazos Fijos y Cauciones | ⏳ Backlog | Medium | - | Support for Fondos Comunes de Inversión, Plazos Fijos, and Cauciones in investments module |
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
+| 16 | Integración caja de ahorro ↔ tarjeta débito | ⏳ Backlog | Medium | - | Vincular cuentas de caja de ahorro con tarjetas débito para reflejar movimientos automáticamente y conciliar saldos |
 
 ## Backlog Details
 
@@ -77,3 +78,10 @@ Generate a monthly summary report with:
 - MFA verification step on login
 - Enable/disable toggle with TOTP confirmation
 - Backend: /mfa/status, /mfa/setup, /mfa/verify, /mfa/disable endpoints
+
+### Integración caja de ahorro ↔ tarjeta débito
+- Vincular una cuenta de tipo "caja_ahorro" o "cuenta_corriente" con una tarjeta débito
+- Los movimientos de la tarjeta débito se reflejan automáticamente en la cuenta vinculada
+- Conciliación de saldos entre cuenta y tarjeta
+- Dropdown en UserPanel para seleccionar cuenta vinculada al crear/editar tarjeta débito
+- Filtro de gastos por cuenta vinculada en /expenses
