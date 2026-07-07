@@ -20,6 +20,7 @@
 | 14 | FCI, Plazos Fijos y Cauciones | ⏳ Backlog | Medium | - | Support for Fondos Comunes de Inversión, Plazos Fijos, and Cauciones in investments module |
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ⏳ Backlog | Medium | - | Vincular cuentas de caja de ahorro con tarjetas débito para reflejar movimientos automáticamente y conciliar saldos |
+| 17 | Auto-categorización de gastos con IA | ⏳ Backlog | Medium | - | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 
 ## Backlog Details
 
@@ -85,3 +86,11 @@ Generate a monthly summary report with:
 - Conciliación de saldos entre cuenta y tarjeta
 - Dropdown en UserPanel para seleccionar cuenta vinculada al crear/editar tarjeta débito
 - Filtro de gastos por cuenta vinculada en /expenses
+
+### Auto-categorización de gastos con IA
+- Usar LLM (Gemini Flash) para sugerir la categoría correcta al cargar un gasto
+- Analizar descripción, monto, merchant y historial de categorías del usuario
+- Sugerencia en tiempo real mientras el usuario escribe la descripción
+- Aprendizaje del historial: cuanto más gastos categorizados, mejores las sugerencias
+- Fallback a categoría por defecto si la IA no tiene confianza suficiente
+- Opción de desactivar en UserPanel para usuarios que prefieren categorizar manualmente
