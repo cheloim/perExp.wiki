@@ -21,6 +21,7 @@
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ⏳ Backlog | Medium | - | Vincular cuentas de caja de ahorro con tarjetas débito para reflejar movimientos automáticamente y conciliar saldos |
 | 17 | Auto-categorización de gastos con IA | ⏳ Backlog | Medium | - | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
+| 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
 
 ## Backlog Details
 
@@ -94,3 +95,11 @@ Generate a monthly summary report with:
 - Aprendizaje del historial: cuanto más gastos categorizados, mejores las sugerencias
 - Fallback a categoría por defecto si la IA no tiene confianza suficiente
 - Opción de desactivar en UserPanel para usuarios que prefieren categorizar manualmente
+
+### Mensaje completo del bot: transacción + tarjeta + banco
+- Cuando el bot recibe una notificación de gasto de un banco, enviar un único mensaje consolidado
+- Incluir: monto, descripción/merchant, última cifra de la tarjeta y nombre del banco
+- Ejemplo: "Visa •4521 (Galicia): $15.200 en Supermercado"
+- Evitar mensajes separados para cada campo — un solo mensaje claro y conciso
+- Parsear la notificación bancaria para extraer los campos relevantes
+- Fallback si algún campo no está disponible en la notificación original
