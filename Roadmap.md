@@ -13,13 +13,13 @@
 | 7 | Weekly Telegram report | ✅ Done | Medium | #76 | PNG image report sent via Telegram bot. Includes weekly spent, accumulated monthly, upcoming installments (next week), Top 10 expenses by category, LLM analysis. Scheduled Sundays 20:00 UTC-3. Configurable from UserPanel |
 | 8 | Income module | ⏳ Backlog | High | - | Track income, dashboard comparison vs last months |
 | 9 | Ticket scan | ⏳ Backlog | Medium | - | OCR receipt analysis, compare same items last month |
-| 10 | Expense budgets | ✅ Done | Medium | #83 | Set spending limits per category. 50/30/20 macro groups, daily Celery alerts, in-app + Telegram notifications, Dashboard widget, budget events for vacations |
+| 10 | Expense budgets | 🔨 In Progress | Medium | #83 | Set spending limits per category. 50/30/20 macro groups, daily Celery alerts, in-app + Telegram notifications, Dashboard widget, budget events for vacations |
 | 11 | Make index.html interactive | ✅ Done | Medium | #73 | Click KPI cards to filter expenses, uncategorized warnings |
 | 12 | Billing period tracking | ❌ Not Done | Medium | #63 | Cancelled: Monthly filtering is sufficient. Billing view adds complexity without enough value for expense analysis and saving plans |
 | 13 | Missing categories notification | ✅ Done | Medium | #73 | Real-time notifications for uncategorized expenses on save + login |
 | 14 | FCI, Plazos Fijos y Cauciones | ⏳ Backlog | Medium | - | Support for Fondos Comunes de Inversión, Plazos Fijos, and Cauciones in investments module |
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
-| 16 | Integración caja de ahorro ↔ tarjeta débito | 🔨 In Progress | Medium | - | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
+| 16 | Integración caja de ahorro ↔ tarjeta débito | ✅ Done | Medium | #96 | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
 | 17 | Auto-categorización de gastos con IA | ⏳ Backlog | Medium | - | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 | 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
 
@@ -50,7 +50,7 @@ Generate a monthly summary report with:
 - Compare same items across months (price tracking)
 - Market basket analysis
 
-### Expense Budgets ✅
+### Expense Budgets 🔨
 - Set monthly budget per category
 - Track spending vs budget
 - Alerts when approaching/exceeding limit (daily Celery task at 10:00 UTC)
@@ -85,7 +85,7 @@ Generate a monthly summary report with:
 - Enable/disable toggle with TOTP confirmation
 - Backend: /mfa/status, /mfa/setup, /mfa/verify, /mfa/disable endpoints
 
-### Integración caja de ahorro ↔ tarjeta débito 🔨
+### Integración caja de ahorro ↔ tarjeta débito ✅
 - Vincular cuenta de tipo "caja_ahorro" con tarjeta de tipo "debito" (exclusivo)
 - Bidireccional: vincular desde la tarjeta (CardsManager) o desde la cuenta (AccountsManager)
 - Gastos pagados con tarjeta débito vinculada se reflejan automáticamente en la cuenta
