@@ -20,7 +20,7 @@
 | 14 | FCI, Plazos Fijos y Cauciones | ⏳ Backlog | Medium | - | Support for Fondos Comunes de Inversión, Plazos Fijos, and Cauciones in investments module |
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ✅ Done | Medium | #96 | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
-| 17 | Auto-categorización de gastos con IA | ⏳ Backlog | Medium | - | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
+| 17 | Auto-categorización de gastos con IA | ✅ Done | Medium | #99 | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 | 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
 
 ## Backlog Details
@@ -94,7 +94,7 @@ Generate a monthly summary report with:
 - Badge de tarjeta vinculada en cuentas de caja de ahorro
 - Filtro de gastos por cuenta vinculada en /expenses
 
-### Auto-categorización de gastos con IA
+### Auto-categorización de gastos con IA ✅
 - Usar LLM (Gemini Flash) para sugerir la categoría correcta al cargar un gasto
 - Analizar descripción, monto, merchant y historial de categorías del usuario
 - Sugerencia en tiempo real mientras el usuario escribe la descripción
