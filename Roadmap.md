@@ -22,6 +22,7 @@
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ✅ Done | Medium | #96 | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
 | 17 | Auto-categorización de gastos con IA | ✅ Done | Medium | #99 | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 | 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
+| 19 | Google OAuth login | 🔨 In Progress | Medium | #112, #115, #116 | Login con Google OAuth. MFA respeta configuración del usuario. Popup mode. CSP configurado para Google Identity Services. Pendiente: verificar DNS + domain en Google Cloud Console |
 
 ## Backlog Details
 
