@@ -22,7 +22,8 @@
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ✅ Done | Medium | #96 | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
 | 17 | Auto-categorización de gastos con IA | ✅ Done | Medium | #99 | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 | 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
-| 19 | Google OAuth login | 🔨 In Progress | Medium | #112, #115, #116 | Login con Google OAuth. MFA respeta configuración del usuario. Popup mode. CSP configurado para Google Identity Services. Pendiente: verificar DNS + domain en Google Cloud Console |
+| 19 | Google OAuth login | ✅ Done | Medium | #112, #115, #116, #117 | Login con Google OAuth con renderButton (FedCM compatible). MFA respeta configuración del usuario. CSP configurado para Google Identity Services |
+| 20 | Gestión automática de cuotas desde Telegram | ⏳ Backlog | Medium | - | Cuando se registra un gasto con tarjeta de crédito por montos altos (>10.000), preguntar automáticamente si fue en cuotas. Actualmente funciona por categorías pero no por monto |
 
 ## Backlog Details
 
@@ -110,3 +111,9 @@ Generate a monthly summary report with:
 - Evitar mensajes separados para cada campo — un solo mensaje claro y conciso
 - Parsear la notificación bancaria para extraer los campos relevantes
 - Fallback si algún campo no está disponible en la notificación original
+
+### Gestión automática de cuotas desde Telegram
+- Actualmente el bot pregunta por cuotas solo por categorías (Viajes, Educación, etc.)
+- Agregar regla: si el monto es > $10.000 y la tarjeta es crédito, preguntar "¿Lo pagaste en cuotas?"
+- Aplica tanto para el flujo normal como para notificaciones bancarias
+- Ya implementado en `telegram_bot.py` con `_should_ask_installments(category_id, db, amount, card_type)`
