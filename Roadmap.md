@@ -21,7 +21,7 @@
 | 15 | Enable MFA for user accounts | ✅ Done | Medium | #94 | Multi-factor authentication (TOTP) for enhanced account security. QR code setup in UserPanel, MFA login step, enable/disable flow |
 | 16 | Integración caja de ahorro ↔ tarjeta débito | ✅ Done | Medium | #96 | Vincular cuentas de caja de ahorro con tarjetas débito. Bidireccional (desde tarjeta o desde cuenta). Solo caja_ahorro ↔ débito. Gastos con tarjeta vinculada se reflejan automáticamente en la cuenta |
 | 17 | Auto-categorización de gastos con IA | ✅ Done | Medium | #99 | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
-| 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
+| 18 | Mensaje completo del bot: transacción + tarjeta + banco | ✅ Done | Medium | #128 | Cuando el bot recibe una notificación bancaria, envía un único mensaje consolidado con monto, descripción, fecha, tarjeta + banco y categoría. Incluye detección de cuotas para montos altos en crédito |
 | 19 | Google OAuth login | ✅ Done | Medium | #112, #115, #116, #117 | Login con Google OAuth con renderButton (FedCM compatible). MFA respeta configuración del usuario. CSP configurado para Google Identity Services |
 | 20 | Gestión automática de cuotas desde Telegram | ✅ Done | Medium | #128 | Cuando se registra un gasto con tarjeta de crédito, preguntar automáticamente si fue en cuotas. El monto total se divide por la cantidad de cuotas. Aplica para montos > $10.000 en crédito o categorías especiales (Viajes, Educación, Indumentaria). Flujo completo: división de monto, mensaje de confirmación con desglose, ScheduledExpenses con monto por cuota |
 
@@ -104,13 +104,13 @@ Generate a monthly summary report with:
 - Fallback a categoría por defecto si la IA no tiene confianza suficiente
 - Opción de desactivar en UserPanel para usuarios que prefieren categorizar manualmente
 
-### Mensaje completo del bot: transacción + tarjeta + banco
-- Cuando el bot recibe una notificación de gasto de un banco, enviar un único mensaje consolidado
-- Incluir: monto, descripción/merchant, última cifra de la tarjeta y nombre del banco
-- Ejemplo: "Visa •4521 (Galicia): $15.200 en Supermercado"
-- Evitar mensajes separados para cada campo — un solo mensaje claro y conciso
-- Parsear la notificación bancaria para extraer los campos relevantes
-- Fallback si algún campo no está disponible en la notificación original
+### Mensaje completo del bot: transacción + tarjeta + banco ✅
+- Cuando el bot recibe una notificación bancaria, envía un único mensaje consolidado
+- Incluye: monto, descripción/merchant, fecha, tarjeta + banco, categoría con árbol
+- Si la tarjeta no está registrada, muestra la info y pide seleccionar medio de pago
+- Flujo de cuotas integrado: para montos > $10.000 en crédito, pregunta "¿Lo pagaste en cuotas?"
+- Parseo con LLM (`BANK_NOTIFICATION_PARSE_PROMPT`) para extraer campos relevantes
+- Fallback a flujo normal si el parseo falla
 
 ### Gestión automática de cuotas desde Telegram ✅
 - Pregunta por cuotas por categorías (Viajes, Educación, Indumentaria) O por monto > $10.000 en tarjeta de crédito
