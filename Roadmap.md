@@ -23,7 +23,7 @@
 | 17 | Auto-categorización de gastos con IA | ✅ Done | Medium | #99 | Usar LLM para sugerir automáticamente la categoría correcta al cargar un gasto, basándose en la descripción, monto y historial del usuario |
 | 18 | Mensaje completo del bot: transacción + tarjeta + banco | ⏳ Backlog | High | - | Cuando el bot recibe una notificación de gasto, enviar un único mensaje consolidado con el monto, la tarjeta utilizada y el banco emisor, en lugar de mensajes separados |
 | 19 | Google OAuth login | ✅ Done | Medium | #112, #115, #116, #117 | Login con Google OAuth con renderButton (FedCM compatible). MFA respeta configuración del usuario. CSP configurado para Google Identity Services |
-| 20 | Gestión automática de cuotas desde Telegram | ⏳ Backlog | Medium | - | Cuando se registra un gasto con tarjeta de crédito por montos altos (>10.000), preguntar automáticamente si fue en cuotas. Actualmente funciona por categorías pero no por monto |
+| 20 | Gestión automática de cuotas desde Telegram | ✅ Done | Medium | #128 | Cuando se registra un gasto con tarjeta de crédito, preguntar automáticamente si fue en cuotas. El monto total se divide por la cantidad de cuotas. Aplica para montos > $10.000 en crédito o categorías especiales (Viajes, Educación, Indumentaria). Flujo completo: división de monto, mensaje de confirmación con desglose, ScheduledExpenses con monto por cuota |
 
 ## Backlog Details
 
@@ -112,8 +112,12 @@ Generate a monthly summary report with:
 - Parsear la notificación bancaria para extraer los campos relevantes
 - Fallback si algún campo no está disponible en la notificación original
 
-### Gestión automática de cuotas desde Telegram
-- Actualmente el bot pregunta por cuotas solo por categorías (Viajes, Educación, etc.)
-- Agregar regla: si el monto es > $10.000 y la tarjeta es crédito, preguntar "¿Lo pagaste en cuotas?"
+### Gestión automática de cuotas desde Telegram ✅
+- Pregunta por cuotas por categorías (Viajes, Educación, Indumentaria) O por monto > $10.000 en tarjeta de crédito
 - Aplica tanto para el flujo normal como para notificaciones bancarias
-- Ya implementado en `telegram_bot.py` con `_should_ask_installments(category_id, db, amount, card_type)`
+- Implementado en `telegram_bot.py` con `_should_ask_installments(category_id, db, amount, card_type)`
+- Cuando el usuario confirma cuotas, el monto total se divide por la cantidad de cuotas
+- Cada cuota se guarda como un expense con el monto dividido
+- Las cuotas futuras (2..N) se crean como ScheduledExpenses automáticamente
+- Mensaje de confirmación muestra desglose: `$6.000 → 4× $1.500`
+- Mensaje de guardado muestra info de cuotas: `💳 Visa Galicia — 4 cuotas`
