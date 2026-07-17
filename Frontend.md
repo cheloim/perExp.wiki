@@ -18,15 +18,48 @@ NikoFin's frontend is a React 18 SPA built with TypeScript, Vite, and TanStack Q
 | `/investments`        | InvestmentsPage   | Investment portfolio           |
 | `/import-jobs/:jobId` | ImportJobPreview  | Import preview + confirmation  |
 | `/categories`         | CategoriesPage    | Category configuration         |
+| `/guide`              | GuidePage         | User guide (no login required) |
 
 ## Key Components
 
 ### Layout
 
-- **App.tsx**: Root component with routing, bottom nav, sidebar
+- **App.tsx**: Root component with routing, bottom nav, sidebar, tab definitions with `data-tour` attributes
 - **MainLayout.tsx**: Page wrapper with sidebar + content area
-- **Sidebar**: Collapsible navigation with icons
+- **Sidebar**: Collapsible navigation with icons (width 64px → 220px on hover)
 - **BottomNav**: Mobile bottom navigation bar
+
+### Onboarding
+
+- **OnboardingWalkthrough.tsx**: First-time guided tour using React Joyride
+  - 9 steps with rich tooltips (welcome screen + 8 sidebar features)
+  - Custom tooltip component with step icons, progress dots, step counter
+  - Uses `SymbolicIcon` for step-specific icons
+  - DB-backed via `user.onboarding_completed` field
+  - Opens UserPanel for Telegram step, auto-closes after
+  - Skips on mobile (`window.innerWidth < 768`)
+  - `data-tour` attributes on sidebar items for targeting
+
+### Landing & Guide
+
+- **LandingPage.tsx**: Public landing page at oikonomia.ar
+  - GNOME 50-inspired zigzag layout
+  - Hero with `AppWindowMockup` visual
+  - Scroll-reveal animations via `useReveal` hook
+  - Accordion FAQ section
+  - SymbolicIcon components throughout
+- **GuidePage.tsx**: 15-chapter user guide
+  - Expandable accordion sections
+  - Visual mockups and callout boxes
+  - Sticky table of contents
+  - Accessible without login on both domains
+
+### Shared Icons
+
+- **SymbolicIcon.tsx**: 22 stroke-based SVG icons (GNOME HIG style)
+  - Used in landing page, onboarding tour, guide, and UI components
+  - All icons use `currentColor` for theme-aware coloring
+  - Consistent 24px size, `strokeWidth={2}`
 
 ### Expense Management
 

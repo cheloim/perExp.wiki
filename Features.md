@@ -157,12 +157,55 @@ Real-time notification system:
 Multiple login methods:
 
 - Email + password (JWT, 7-day expiry)
-- Google OAuth (id_token or authorization code)
-- Apple Sign-In (JWT RS256 verification)
+- Google OAuth (same-window redirect with custom button)
 - Password reset via email (Resend API)
+- MFA support (TOTP)
 - Telegram bot key authentication
 
 See [Authentication](Authentication.md) for details.
+
+## Onboarding
+
+First-time users see a guided tour of all features:
+
+- Welcome screen with app branding
+- Step-by-step walkthrough of sidebar navigation
+- Rich tooltips with icons and progress dots
+- Opens UserPanel for Telegram bot setup
+- DB-backed (`onboarding_completed` on User model)
+- Runs only once, skippable at any time
+- Built with React Joyride
+
+## Landing Page
+
+Public-facing page at oikonomia.ar:
+
+- GNOME 50-inspired design with zigzag layout
+- Hero section with visual app mockup
+- Feature sections with scroll-reveal animations
+- Accordion FAQ section
+- Links to user guide and platform login
+- SymbolicIcon components (stroke-based SVGs)
+
+## User Guide
+
+Comprehensive manual at /guide (accessible without login):
+
+- 15 expandable chapters covering all features
+- Visual mockups and callout boxes
+- Sticky table of contents
+- Available on both oikonomia.ar/guide and platform.oikonomia.ar/guide
+- Search-friendly chapter structure
+
+## Multi-Domain
+
+Two-domain production setup:
+
+- `oikonomia.ar` — Landing page and user guide
+- `platform.oikonomia.ar` — Main application
+- www redirect to apex domain
+- Shared SSL certificates
+- Separate nginx server blocks
 
 ## UI/UX
 
