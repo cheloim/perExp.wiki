@@ -75,172 +75,83 @@ podman-compose exec db psql -U postgres -d creditcard
 
 - Linux server (tested on Linode)
 - Podman + podman-compose
-- Domain with DNS configured
+- Domain with SSL (nginx)
 - GitHub account (for CI/CD)
 
 ### Architecture
 
 ```
-Internet
-    │
-    ▼
 ┌─────────────────────────────────────┐
-│  nginx reverse proxy (port 80/443)  │
-│  ├─ :80 → 301 redirect to :443      │
-│  └─ :443 SSL termination            │
+│           nginx (port 80/443)       │
+│  └─ / → frontend (static files)     │
+│  └─ /api → backend (port 8001)      │
 └─────────────────────────────────────┘
-    │
-    ▼
-┌─────────────────────────────────────┐
-│  frontend nginx (port 80, internal) │
-│  ├─ / → static React SPA            │
-│  └─ /api → proxy to backend:8000    │
-└─────────────────────────────────────┘
-    │
-    ▼
-┌─────────────────────────────────────┐
-│  backend (uvicorn, port 8000)       │
-│  (internal only, no port mapping)   │
+                    │
+┌───────────────────┴─────────────────┐
+│         Podman Containers           │
+│  └─ backend (uvicorn, no --reload)  │
+│  └─ frontend (nginx static)         │
+│  └─ celery_worker                   │
+│  └─ db (PostgreSQL)                 │
+│  └─ redis                           │
 └─────────────────────────────────────┘
 ```
-
-### Container Stack
-
-| Service         | Image              | Ports       | Purpose                      |
-| --------------- | ------------------ | ----------- | ---------------------------- |
-| `nginx`         | nginx:alpine       | 80, 443     | SSL termination + reverse proxy |
-| `frontend`      | custom (nginx)     | (internal)  | React SPA + API proxy        |
-| `backend`       | custom (python)    | (internal)  | FastAPI + Telegram bot       |
-| `celery_worker` | custom (python)    | -           | Background tasks             |
-| `db`            | postgres:16-alpine | 5432        | Database                     |
-| `redis`         | redis:7-alpine     | 6379        | Cache + broker               |
-
-### SSL Certificates
-
-SSL is handled by Let's Encrypt via certbot:
-
-```bash
-# Initial cert (run on server)
-podman run --rm \
-  -v /opt/creditcardanalyzer/certbot/conf:/etc/letsencrypt:Z \
-  -v /opt/creditcardanalyzer/certbot/work:/var/lib/letsencrypt:Z \
-  -v /opt/creditcardanalyzer/certbot/logs:/var/log/letsencrypt:Z \
-  -p 80:80 \
-  docker.io/certbot/certbot certonly --standalone \
-  -d yourdomain.com \
-  --email your@email.com \
-  --agree-tos --non-interactive
-```
-
-- Certs stored at `/opt/creditcardanalyzer/certbot/conf/`
-- Auto-renewal via systemd timer (`certbot-renew.timer`)
-- Nginx mounts certs as `:ro,Z` (read-only + SELinux relabel)
-
-### Idempotent Setup Steps
-
-Each setup step in `deploy.yml` validates before acting:
-
-| Step | Validation | Action |
-|------|------------|--------|
-| Podman | `command -v podman` | Install via dnf |
-| podman-compose | `command -v podman-compose` | Install via pip |
-| DNS | `dig +short $DOMAIN` matches server IP | Fail if not pointing here |
-| SSL cert | `ls certbot/conf/live/.../fullchain.pem` | Run certbot container |
-| Cert expiry | `openssl x509 -enddate` | Force renew if <14 days |
-| Certbot timer | `ls /etc/systemd/system/certbot-renew.timer` | Create systemd timer |
-| Firewall | `firewall-cmd --list-ports` | Open 80/443 |
-| Env vars | `grep "^VAR=" .env` | Fail if required var missing |
-| Config syntax | `podman-compose config --quiet` | Fail on YAML error |
-| Nginx config | `nginx -t` inside container | Fail on config error |
-| Image pull | `podman image inspect` | Fail if image not found |
-| DB backup | Check file is non-empty | Fail if backup empty |
-| Migrations | No `\|\| echo skipped` | Abort deploy on failure |
-| Health check | 15 retries × 5s | Rollback on failure |
 
 ### Secrets Management
 
-Production uses environment variables (decoded from base64):
+All secrets are stored as individual GitHub Actions secrets and injected as environment variables in the docker-compose config.
 
-```bash
-# Decode secrets
-echo $APP_SECRETS_B64 | base64 -d | python3 -c "
-import json, sys
-data = json.load(sys.stdin)
-for k, v in data.items():
-    print(f'{k}={v}')
-" >> /opt/creditcardanalyzer/.env
-```
+Required secrets:
+
+| Secret | Purpose |
+|--------|---------|
+| `POSTGRES_PASSWORD` | Database password |
+| `LLM_API_KEY` | Gemini API key |
+| `INVESTMENTS_LLM_API_KEY` | Investments LLM key |
+| `MESSAGES_BOT_LLM_API_KEY` | Messages bot LLM key |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `SECRET_KEY` | JWT secret key |
+| `EMAIL_API_KEY` | Resend email service key |
+| `ADMIN_EMAIL` | Admin alert email |
 
 ### CI/CD Pipeline
 
-GitHub Actions workflow (`.github/workflows/deploy.yml`) with 9 segmented jobs:
+GitHub Actions workflow (`.github/workflows/ci.yml`):
 
-```
-build-and-push
-    │
-    ▼
-setup-server (install, DNS check, SSL, cert expiry, firewall)
-    │
-    ▼
-write-config (nginx.conf, docker-compose.yml, .env, validate vars)
-    │
-    ▼
-validate-config (podman-compose config, nginx -t)
-    │
-    ▼
-pull-images (pull + verify images exist)
-    │
-    ▼
-backup-db (pg_dump, compress, retain 12 days)
-    │
-    ▼
-migrate (abort on failure)
-    │
-    ▼
-restart-and-verify (down → up → health retry loop → rollback on fail)
-    │
-    ▼
-cleanup-old-images (prune unused images)
-```
+1. **Build**: Docker images built and pushed to GHCR
+2. **Deploy**: SSH into Linode server
+3. **Pull**: Latest images pulled
+4. **Migrate**: Alembic migrations run
+5. **Restart**: Services restarted
 
-| Job | Purpose | Key Validation |
-|-----|---------|----------------|
-| `build-and-push` | Build images | GHCR push success |
-| `setup-server` | Infrastructure | DNS check, cert expiry |
-| `write-config` | Config files | Required env vars |
-| `validate-config` | Syntax check | compose config, nginx -t |
-| `pull-images` | Get images | Image inspect |
-| `backup-db` | Safety net | Non-empty backup file |
-| `migrate` | Schema changes | Abort on failure |
-| `restart-and-verify` | Go live | Retry loop + rollback |
-| `cleanup-old-images` | Housekeeping | Prune old images |
+**Required GitHub secrets**:
 
-**Required GitHub secrets/variables**:
-
-| Type | Name | Description |
-|------|------|-------------|
-| Secret | `LINODE_SERVER_IP` | Server IP address |
-| Secret | `LINODE_SSH_USER` | SSH username |
-| Secret | `LINODE_SSH_KEY` | SSH private key |
-| Secret | `GHCR_PAT` | GitHub PAT for GHCR login |
-| Secret | `APP_SECRETS_B64` | Base64-encoded JSON with app secrets |
-| Variable | `DOMAIN_NAME` | Production domain (e.g., `yourdomain.com`) |
-
-### Health Checks
-
-Deployment verifies the full stack with a retry loop:
-
-- **15 attempts** × **5 seconds** sleep between retries
-- Checks `https://yourdomain.com/api/docs` for HTTP 200
-- On failure: **auto-rollback** to previous image tag
-- Backup saved before migrations: `/opt/creditcardanalyzer/backups/db_YYYYMMDD_HHMMSS.sql.gz` (12 day retention)
+- `LINODE_SERVER_IP`
+- `LINODE_SSH_USER`
+- `LINODE_SSH_KEY`
+- `APP_SECRETS_B64`
 
 ### Celery Beat Schedule
 
-| Schedule      | Task                          | Description                        |
-| ------------- | ----------------------------- | ---------------------------------- |
-| Daily 2:00 AM | `execute_due_installments`    | Execute pending scheduled expenses |
-| Daily 3:30 AM | `cleanup_expired_import_jobs` | Delete import jobs older than 24h  |
+| Schedule               | Task                          | Description                          |
+| ---------------------- | ----------------------------- | ------------------------------------ |
+| Daily 2:00 AM UTC      | `execute_due_installments`    | Execute pending scheduled expenses   |
+| Daily 3:30 AM UTC      | `cleanup_expired_import_jobs` | Delete import jobs older than 24h    |
+| Sunday 23:00 UTC       | `send_weekly_reports`         | Generate weekly spending reports     |
+| 1st of month 23:00 UTC | `generate_monthly_reports`    | Generate previous month reports      |
+
+### Report Failure Handling
+
+Monthly report generation has built-in resilience:
+
+- **Auto-retry**: `generate_single_report` retries up to 3 times with exponential backoff on transient errors (TimeoutError, OSError, ConnectionError)
+- **Failure marking**: Failed reports are marked as `FAILED` in the database with an error message
+- **Admin email alerts**: When all retries fail, an email is sent to `ADMIN_EMAIL` via Resend with error details (user_id, month, error, timestamp)
+- **In-app notifications**: Users receive a `monthly_report_failed` notification
+
+The `celery_worker` and `celery_beat` containers require `EMAIL_API_KEY` and `ADMIN_EMAIL` in their environment for email alerts to work.
 
 ### Investment Price Refresh
 
@@ -298,12 +209,11 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 | `LLM_API_KEY`              | Gemini API key               | -                           |
 | `INVESTMENTS_LLM_API_KEY`  | Investment LLM key           | (falls back to LLM_API_KEY) |
 | `MESSAGES_BOT_LLM_API_KEY` | Telegram bot LLM key         | -                           |
-| `TELEGRAM_BOT_TOKEN`       | Telegram bot token           | -                           |
-| `RESEND_API_KEY`           | Email service key            | -                           |
-| `GOOGLE_CLIENT_ID`         | Google OAuth client ID       | -                           |
-| `GOOGLE_CLIENT_SECRET`     | Google OAuth client secret   | -                           |
-| `FRONTEND_URL`             | Frontend base URL            | http://localhost:5173       |
-| `CORS_ORIGINS`             | Allowed CORS origins         | http://localhost:5173,http://localhost:8082 |
+| `TELEGRAM_BOT_TOKEN_PROD`  | Production bot token         | -                           |
+| `TELEGRAM_BOT_TOKEN_DEV`   | Development bot token        | -                           |
+| `EMAIL_API_KEY`               | Email service key            | -                           |
+| `ADMIN_EMAIL`              | Admin alert email address    | admin@financialplanning.com |
+| `JWT_EXPIRE_DAYS`          | Token expiry                 | 7                           |
 
 ### Frontend
 
