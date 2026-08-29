@@ -3,11 +3,13 @@
 ```yaml
 feature: whatsapp-bot
 domain: Messaging Integration
+type: full
 version: "1.0"
 status: planned
 owner: full-stack
 created: 2026-08-16
 updated: 2026-08-16
+github_issue: null
 
 # === WHAT ===
 description: |

@@ -3,11 +3,13 @@
 ```yaml
 feature: income-tracking
 domain: Financial Management
+type: full
 version: "1.0"
 status: planned
 owner: full-stack
 created: 2026-08-16
 updated: 2026-08-16
+github_issue: null
 
 # === WHAT ===
 description: |
@@ -23,7 +25,7 @@ requirements:
       requirement: CRUD operations for income records
       priority: must
     - id: FR-2
-      requirement: Income types: salary, bonus, investment, other
+      requirement: "Income types: salary, bonus, investment, other"
       priority: must
     - id: FR-3
       requirement: Income summary endpoint with totals by period
@@ -245,7 +247,7 @@ endpoints:
 # === BUSINESS RULES ===
 business_rules:
   - id: BR-1
-    rule: Income types are restricted to: salary, bonus, investment, other
+    rule: "Income types are restricted to: salary, bonus, investment, other"
     enforced_in: model
     rationale: Standardized categorization for reporting
   - id: BR-2

@@ -1,15 +1,15 @@
 # budgets Specification
 
 ```yaml
-metadata:
-  name: budgets
-  title: "Budget Management"
-  version: "1.0.0"
-  status: implemented
-  created: "2026-08-16"
-  updated: "2026-08-16"
-  owner: backend
-  tags: [budgets, finance, planning, 50-30-20]
+feature: budgets
+domain: Budget Management
+type: full
+version: "1.0.0"
+status: implemented
+owner: backend
+created: 2026-08-16
+updated: 2026-08-16
+github_issue: null
 
 description: |
   Monthly budget management with 50/30/20 rule support. Budgets are set per
@@ -55,11 +55,11 @@ requirements:
 
   non-functional:
     - id: BUD-NF01
-    description: "Budget summary calculated within 500ms"
-    priority: should
+      description: "Budget summary calculated within 500ms"
+      priority: should
     - id: BUD-NF02
-    description: "Unique constraint (user_id, category_id) for budgets"
-    priority: must
+      description: "Unique constraint (user_id, category_id) for budgets"
+      priority: must
 
 pre-evaluation:
   auth: "JWT token required (Depends(get_current_user))"
@@ -186,7 +186,7 @@ entities:
         constraints: [default 0]
       - name: categories
         type: Text
-        constraints: [default "[]"]
+        constraints: ['default "[]"']
         notes: "JSON array of category IDs"
       - name: is_active
         type: Boolean
